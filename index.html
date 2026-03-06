@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Writing Dojo | Syntax Forge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/compromise"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@700&family=Bungee&display=swap');
+
+        :root {
+            --dojo-red: #ef4444;
+            --dojo-dark: #0f172a;
+            --dojo-panel: rgba(30, 41, 59, 0.7);
+        }
+
+        body {
+            background-color: var(--dojo-dark);
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-bungee { font-family: 'Bungee', cursive; }
+
+        /* The Forge Text Area */
+        .forge-input {
+            width: 100%;
+            min-height: 120px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-size: 1.25rem;
+            color: #e2e8f0;
+            outline: none;
+            transition: all 0.3s ease;
+            resize: none;
+        }
+        .forge-input:focus {
+            border-color: var(--dojo-red);
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .shake-error {
+            animation: shake 0.4s ease-in-out;
+            border-color: #ef4444 !important;
+            background: rgba(239, 68, 68, 0.1) !important;
+        }
+        .success-glow {
+            border-color: #22c55e !important;
+            box-shadow: 0 0 30px rgba(34, 197, 94, 0.3) !important;
+            background: rgba(34, 197, 94, 0.05) !important;
+        }
+
+        /* Belt Glows */
+        .belt-glow { transition: all 0.5s ease; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+        /* Training Set Buttons */
+        .set-btn { background: #1e293b; border: 1px solid #334155; color: #64748b; }
+        .set-btn.active { background: #ef4444; border-color: #f87171; color: white; box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+
+        /* Light Mode Theme Overrides */
+        body.light { background-color: #f8fafc; color: #0f172a; }
+        body.light .bg-slate-950 { background-color: #e2e8f0 !important; border-color: #cbd5e1 !important; }
+        body.light .bg-slate-950\/95 { background-color: rgba(241, 245, 249, 0.95) !important; }
+        body.light .bg-slate-900 { background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; }
+        body.light .bg-slate-900\/80 { background-color: rgba(255, 255, 255, 0.9) !important; border-color: #e2e8f0 !important; }
+        body.light .bg-slate-800 { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
+        body.light .text-white:not(.bg-red-600):not(.bg-green-600) { color: #0f172a !important; }
+        body.light .text-slate-200 { color: #1e293b !important; }
+        body.light .text-slate-300 { color: #334155 !important; }
+        body.light .text-slate-400 { color: #475569 !important; }
+        body.light .text-slate-500 { color: #64748b !important; }
+        body.light .forge-input { background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+        body.light .forge-input:focus { border-color: var(--dojo-red) !important; background-color: #ffffff !important; box-shadow: 0 0 20px rgba(239, 68, 68, 0.15) !important; }
+        body.light .set-btn { background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #475569 !important; }
+        body.light .set-btn.active { background-color: var(--dojo-red) !important; color: #ffffff !important; border-color: #f87171 !important; box-shadow: 0 0 10px rgba(239, 68, 68, 0.3) !important; }
+        body.light #sensei-feedback { background-color: #f1f5f9 !important; border-left-color: #94a3b8 !important; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 transition-colors duration-300">
+
+    <!-- TIER SELECTION SCREEN -->
+    <div id="setup-screen" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-950/95 backdrop-blur-md">
+        <div class="max-w-2xl w-full p-8 rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl relative overflow-hidden">
+            <!-- NEW: Theme Toggle Button -->
+            <button onclick="toggleTheme()" class="theme-toggle-btn absolute top-6 right-6 w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-lg hover:bg-slate-700 transition z-20">☀️</button>
+
+            <div class="absolute -top-20 -right-20 w-64 h-64 bg-red-600 rounded-full blur-[100px] opacity-20 pointer-events-none"></div>
+            
+            <div class="text-center mb-8 relative z-10 flex flex-col items-center">
+                <!-- The exact Writing Dojo Logo Layout -->
+                <div class="flex items-center justify-center gap-3 md:gap-4 mb-4">
+                    <svg class="w-10 h-10 md:w-12 md:h-12 text-red-500 shrink-0" viewBox="0 0 64 64" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4,12 Q32,24 60,12 L60,18 Q32,30 4,18 Z" />
+                        <rect x="15" y="20" width="6" height="12" />
+                        <rect x="29" y="24" width="6" height="8" />
+                        <rect x="43" y="20" width="6" height="12" />
+                        <rect x="6" y="32" width="52" height="6" rx="2" />
+                        <rect x="14" y="38" width="8" height="22" rx="2" />
+                        <rect x="42" y="38" width="8" height="22" rx="2" />
+                    </svg>
+                    <!-- Scaled down to text-2xl/4xl and added 'italic' class -->
+                    <h1 class="text-2xl md:text-4xl text-white mt-1 font-bungee italic" style="line-height: 1;">THE WRITING DOJO</h1>
+                </div>
+                
+                <!-- Restored Crossed Swords -->
+                <span class="text-4xl mb-3 block drop-shadow-xl">⚔️</span>
+                
+                <p class="text-red-500 font-black text-lg tracking-[0.2em] uppercase">Syntax Forge</p>
+            </div>
+            
+            <!-- NEW: Set Selection -->
+            <div class="mb-8 relative z-10 text-center">
+                <label class="block text-[10px] font-bold mb-3 text-slate-500 uppercase tracking-widest text-center">Select Training Trial</label>
+                <div class="flex justify-center gap-2 flex-wrap" id="set-selectors">
+                    <button onclick="selectSet(0)" class="set-btn active px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Iron Trial</button>
+                    <button onclick="selectSet(1)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Shadow Trial</button>
+                    <button onclick="selectSet(2)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Storm Trial</button>
+                    <button onclick="selectSet(3)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Dragon Trial</button>
+                    <button onclick="selectSet(4)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Void Trial</button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 relative z-10">
+                <!-- Academy -->
+                <button onclick="startDojo('academy')" class="flex flex-col items-center p-6 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-blue-400 hover:bg-slate-700 transition group text-left w-full">
+                    <span class="text-3xl mb-3">📜</span>
+                    <h3 class="text-white font-black uppercase tracking-wider mb-2">The Academy</h3>
+                    <p class="text-xs text-slate-400 text-center">Year 4 Level<br>Basic joins & simple clauses.</p>
+                </button>
+
+                <!-- Warrior -->
+                <button onclick="startDojo('warrior')" class="flex flex-col items-center p-6 rounded-2xl bg-slate-800 border-2 border-red-600 hover:bg-slate-700 hover:shadow-[0_0_20px_rgba(239,68,68,0.3)] transition group text-left w-full transform scale-105">
+                    <span class="text-3xl mb-3">🔥</span>
+                    <h3 class="text-red-500 font-black uppercase tracking-wider mb-2">The Warrior</h3>
+                    <p class="text-xs text-slate-400 text-center">Year 5/6 Level<br>Complex structures & pacing.</p>
+                </button>
+
+                <!-- Sensei -->
+                <button onclick="startDojo('sensei')" class="flex flex-col items-center p-6 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-purple-500 hover:bg-slate-700 transition group text-left w-full">
+                    <span class="text-3xl mb-3">⛩️</span>
+                    <h3 class="text-white font-black uppercase tracking-wider mb-2">The Sensei</h3>
+                    <p class="text-xs text-slate-400 text-center">Year 7+ Level<br>Advanced stylistic mastery.</p>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN FORGE UI -->
+    <div id="main-app" class="hidden w-full max-w-[1200px] flex flex-col relative z-10 h-[90vh]">
+        
+        <!-- Global Navigation Bar (Above the panels) -->
+        <div class="w-full flex justify-between items-center mb-3 px-2">
+            <button onclick="returnToSetup()" class="text-slate-400 hover:text-red-400 transition flex items-center gap-2 text-[11px] font-black uppercase tracking-widest z-20">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Return to Forge
+            </button>
+            
+            <!-- NEW: Theme Toggle Button for Main UI -->
+            <button onclick="toggleTheme()" class="theme-toggle-btn w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-sm hover:bg-slate-700 transition z-20 shadow-lg">☀️</button>
+        </div>
+
+        <!-- The 2-Column Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 min-h-0">
+            
+            <!-- LEFT PANEL: The Ninja Avatar -->
+            <div class="lg:col-span-4 bg-slate-900/80 rounded-3xl border border-slate-700 p-6 flex flex-col items-center justify-between shadow-xl backdrop-blur-sm">
+                
+                <div class="w-full text-center">
+                    <div class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mb-1" id="tier-display">Tier: Warrior</div>
+                    <h2 class="text-2xl font-black text-white uppercase italic tracking-tighter" id="belt-name-display">White Belt</h2>
+                    <div class="mt-4 flex justify-center gap-1 w-full" id="progress-dots">
+                        <!-- Dots generated by JS -->
+                    </div>
+                </div>
+
+                <!-- Ninja Character SVG -->
+                <div class="relative w-full aspect-square max-w-[280px] my-auto flex items-center justify-center">
+                    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-2xl">
+                        <circle cx="100" cy="100" r="80" id="ninja-glow" fill="#ffffff" opacity="0.05" class="belt-glow"/>
+                        <path d="M 60 70 C 60 40, 140 40, 140 70 C 140 90, 120 100, 100 100 C 80 100, 60 90, 60 70 Z" fill="#1e293b"/>
+                        <path d="M 70 65 C 70 55, 130 55, 130 65 C 130 75, 70 75, 70 65 Z" fill="#fcd34d"/>
+                        <circle cx="90" cy="65" r="4" fill="#0f172a"/>
+                        <circle cx="110" cy="65" r="4" fill="#0f172a"/>
+                        <path d="M 85 60 L 95 62 M 115 60 L 105 62" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M 65 100 L 135 100 L 145 180 L 55 180 Z" fill="#0f172a"/>
+                        <path d="M 100 100 L 110 180" stroke="#1e293b" stroke-width="4"/>
+                        <path d="M 65 100 Q 40 130 45 160" fill="none" stroke="#0f172a" stroke-width="18" stroke-linecap="round"/>
+                        <path d="M 135 100 Q 160 130 155 160" fill="none" stroke="#0f172a" stroke-width="18" stroke-linecap="round"/>
+                        
+                        <!-- THE BELT -->
+                        <path id="ninja-belt" d="M 58 140 L 142 140 L 140 155 L 60 155 Z" fill="#ffffff" class="belt-glow"/>
+                        <rect x="90" y="138" width="20" height="20" rx="3" fill="#ffffff" id="ninja-belt-knot" class="belt-glow"/>
+                        <path id="ninja-belt-tail1" d="M 95 158 L 85 185 L 98 185 Z" fill="#ffffff" class="belt-glow"/>
+                        <path id="ninja-belt-tail2" d="M 105 158 L 115 180 L 102 180 Z" fill="#ffffff" class="belt-glow"/>
+                    </svg>
+                </div>
+
+                <!-- Sensei Feedback Box -->
+                <div id="sensei-feedback" class="w-full bg-slate-950 border-l-4 border-slate-500 p-4 rounded-r-xl transition-all duration-300 transform translate-y-0 opacity-100 min-h-[80px] flex items-center">
+                    <p class="text-sm text-slate-300 italic">"Welcome to the forge. Combine the fragments to prove your worth."</p>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: The Forge Workplace -->
+            <div class="lg:col-span-8 flex flex-col gap-4">
+                
+                <!-- Objective Briefing -->
+                <div class="bg-slate-900/80 rounded-3xl border border-slate-700 p-8 shadow-xl">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <h3 class="text-[11px] font-black text-red-500 uppercase tracking-[0.2em] mb-2">Raw Materials</h3>
+                            <div id="raw-materials" class="text-xl md:text-2xl font-bold text-slate-200 leading-relaxed border-l-2 border-slate-600 pl-4">
+                                <!-- Injected by JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800">
+                        <h3 class="text-[11px] font-black text-blue-400 uppercase tracking-[0.2em] mb-2">Sensei's Constraint</h3>
+                        <p id="constraint-text" class="text-sm text-slate-300">
+                            <!-- Injected by JS -->
+                        </p>
+                    </div>
+                </div>
+
+                <!-- The Anvil (Input Area) -->
+                <div class="flex-1 bg-slate-900/80 rounded-3xl border border-slate-700 p-8 shadow-xl flex flex-col relative">
+                    <h3 class="text-[11px] font-black text-slate-500 uppercase tracking-[0.2em] mb-4">The Anvil (Type your forged sentence)</h3>
+                    
+                    <textarea id="forge-textarea" class="forge-input flex-1" placeholder="Forge your sentence here..." oninput="clearErrors()" spellcheck="false"></textarea>
+                    
+                    <div class="mt-6 flex justify-between items-center">
+                        <div class="text-xs text-slate-500" id="word-counter">Words: 0</div>
+                        
+                        <button id="btn-forge" onclick="attemptForge()" class="px-10 py-4 rounded-xl bg-red-600 text-white font-black uppercase tracking-widest text-sm shadow-[0_0_20px_rgba(239,68,68,0.4)] transition transform hover:scale-105 italic flex items-center gap-2">
+                            <span>STRIKE THE ANVIL</span> 🔨
+                        </button>
+
+                        <button id="btn-next" onclick="nextLevel()" class="hidden px-10 py-4 rounded-xl bg-green-600 text-white font-black uppercase tracking-widest text-sm shadow-[0_0_20px_rgba(34,197,94,0.4)] transition transform hover:scale-105 italic flex items-center gap-2">
+                            <span>NEXT BELT</span> 🥋
+                        </button>
+                    </div>
+
+                    <!-- Export Controls -->
+                    <div id="export-controls" class="mt-6 pt-4 border-t border-slate-800 flex justify-end gap-3 hidden">
+                        <button onclick="copyLog()" class="px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase tracking-widest hover:bg-slate-700 transition flex items-center gap-2">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            Copy Log
+                        </button>
+                        <a href="mailto:" id="email-log-btn" onclick="emailLog(this)" class="px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase tracking-widest hover:bg-slate-700 transition flex items-center gap-2" style="text-decoration: none;">
+                            ✉️ Email Sensei
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-screen" class="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-950/95 backdrop-blur-md hidden">
+        <div class="max-w-md w-full p-10 rounded-3xl bg-slate-900 border-2 border-yellow-500 shadow-[0_0_50px_rgba(234,179,8,0.3)] text-center relative overflow-hidden">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 class="text-4xl font-black mb-2 text-yellow-500 uppercase tracking-tighter italic">Tier Mastered!</h2>
+            <p class="text-slate-300 mb-6 text-sm">You have forged your way to the Grandmaster belt. Submit your log to your Sensei.</p>
+            
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <button onclick="copyLog()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-[10px] uppercase tracking-widest hover:bg-slate-700 transition flex justify-center items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Copy Log
+                </button>
+                <a href="mailto:" id="email-log-btn-victory" onclick="emailLog(this)" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-[10px] uppercase tracking-widest hover:bg-slate-700 transition flex items-center justify-center gap-2" style="text-decoration: none;">
+                    ✉️ Email Sensei
+                </a>
+            </div>
+
+            <button onclick="location.reload()" class="w-full py-4 rounded-xl bg-yellow-600 text-slate-950 font-black text-lg hover:bg-yellow-500 transition uppercase tracking-widest italic">
+                Return to Dojo
+            </button>
+        </div>
+    </div>
+
+    <!-- Confirm Return Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-slate-950/95 backdrop-blur-md hidden">
+        <div class="max-w-sm w-full p-8 rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl text-center">
+            <h2 class="text-2xl font-black mb-2 text-red-500 uppercase tracking-tighter italic">Abandon Trial?</h2>
+            <p class="text-slate-300 mb-8 text-sm">Are you sure you want to return to the forge? Your current belt progress and log will be lost.</p>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="cancelReturn()" class="py-3 rounded-xl bg-slate-800 text-slate-300 font-bold uppercase tracking-widest hover:bg-slate-700 transition">Cancel</button>
+                <button onclick="confirmReturn()" class="py-3 rounded-xl bg-red-600 text-white font-bold uppercase tracking-widest hover:bg-red-500 transition shadow-[0_0_15px_rgba(239,68,68,0.4)]">Return</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA DICTIONARY ---
+        const beltColors = [
+            { name: "White Belt", hex: "#ffffff", id: "white" },
+            { name: "Yellow Belt", hex: "#fde047", id: "yellow" },
+            { name: "Orange Belt", hex: "#f97316", id: "orange" },
+            { name: "Green Belt", hex: "#22c55e", id: "green" },
+            { name: "Blue Belt", hex: "#3b82f6", id: "blue" },
+            { name: "Purple Belt", hex: "#a855f7", id: "purple" },
+            { name: "Red Belt", hex: "#ef4444", id: "red" },
+            { name: "Brown Belt", hex: "#78350f", id: "brown" },
+            { name: "Black Belt", hex: "#111827", id: "black" },
+            { name: "Grandmaster", hex: "#fbbf24", id: "gold" }
+        ];
+
+        // Shared helper functions for validators
+        const isSingleSentence = (text) => text.trim().split(/[.!?]+/).filter(s => s.trim().length > 0).length === 1;
+        const countWords = (text) => text.trim().split(/\s+/).filter(w => w.length > 0).length;
+
+        // MULTI-PROMPT DOJO DATA (150 Total Variations perfectly themed)
+        const dojoDataPools = {
+            academy: [
+                { // Belt 0: 'but'
+                  constraint: "Combine using 'but'.", 
+                  prompts: [
+                      "The knight was brave. He ran away from the battle.", // Iron
+                      "The ninja was fast. He tripped on a tree root.", // Shadow
+                      "It rained all day. We still went for a walk.", // Storm
+                      "The dragon breathed fire. It did not burn the castle.", // Dragon
+                      "The robot was old. It ran very quickly." // Void
+                  ],
+                  val: t => /\bbut\b/i.test(t) && isSingleSentence(t), error: "You must use the word 'but' and make it one sentence." 
+                },
+                { // Belt 1: 'so'
+                  constraint: "Combine using 'so'.", 
+                  prompts: [
+                      "The shield was heavy. The warrior put it down.",
+                      "The door was locked. The spy climbed through the window.",
+                      "The river was flooded. The hiker built a raft.",
+                      "The chest was locked. Max searched for a key.",
+                      "The spaceship lost power. The pilot landed on the moon."
+                  ],
+                  val: t => /\bso\b/i.test(t) && isSingleSentence(t), error: "You must use the word 'so' to show cause and effect." 
+                },
+                { // Belt 2: 'and'
+                  constraint: "Combine using 'and'.", 
+                  prompts: [
+                      "The armor is shiny. The armor is heavy.",
+                      "The rope is strong. The rope is black.",
+                      "The wind is loud. The wind is cold.",
+                      "The magic potion is green. The magic potion is fizzy.",
+                      "The laser is red. The laser is hot."
+                  ],
+                  val: t => /\band\b/i.test(t) && isSingleSentence(t), error: "Merge them into one sentence using 'and'." 
+                },
+                { // Belt 3: Start with 'Because'
+                  constraint: "Start your sentence with 'Because'.", 
+                  prompts: [
+                      "The soldier was tired. He slept in the tent.",
+                      "The detective found a clue. He smiled quietly.",
+                      "It was freezing outside. He wore a thick coat.",
+                      "The goblin was angry. It smashed the wooden table.",
+                      "The alien was friendly. She waved at the astronaut."
+                  ],
+                  val: t => /^because\b/i.test(t.trim()) && isSingleSentence(t), error: "Your sentence MUST start with 'Because'." 
+                },
+                { // Belt 4: Start with 'When'
+                  constraint: "Start your sentence with 'When'.", 
+                  prompts: [
+                      "The king raised his hand. The army marched forward.",
+                      "The alarm rang. The thief hid in the closet.",
+                      "Lightning flashed in the sky. The dog hid under the bed.",
+                      "The wizard chanted a spell. The door opened slowly.",
+                      "The countdown reached zero. The rocket blasted off."
+                  ],
+                  val: t => /^when\b/i.test(t.trim()) && isSingleSentence(t), error: "Your sentence MUST start with 'When'." 
+                },
+                { // Belt 5: 'until'
+                  constraint: "Combine using 'until'.", 
+                  prompts: [
+                      "The battle was tied. The general called for reinforcements.",
+                      "The room was perfectly quiet. The floorboard squeaked loudly.",
+                      "The forest was dark. The moon finally came out.",
+                      "The troll guarded the bridge. The hero paid a gold coin.",
+                      "The computer was frozen. The hacker typed a secret code."
+                  ],
+                  val: t => /\buntil\b/i.test(t) && isSingleSentence(t), error: "You need to use 'until' to connect these ideas." 
+                },
+                { // Belt 6: 'Although'
+                  constraint: "Combine using 'Although'.", 
+                  prompts: [
+                      "The catapult was broken. The soldiers still defended the wall.",
+                      "The guards were awake. The assassin sneaked past them.",
+                      "She was freezing cold. She refused to wear a jacket.",
+                      "The cave was scary. The hero walked inside anyway.",
+                      "The engine was smoking. The pilot kept flying the ship."
+                  ],
+                  val: t => /\balthough\b/i.test(t) && isSingleSentence(t), error: "You must use the word 'Although'." 
+                },
+                { // Belt 7: 'While'
+                  constraint: "Combine using 'While'.", 
+                  prompts: [
+                      "The blacksmith hammered the metal. The sparks flew everywhere.",
+                      "The guard was sleeping. The thief stole the diamond.",
+                      "The rain was falling. We sat inside watching a movie.",
+                      "The witch gathered herbs. The cauldron bubbled over the fire.",
+                      "The astronaut fixed the solar panel. The satellite orbited the planet."
+                  ],
+                  val: t => /\bwhile\b/i.test(t) && isSingleSentence(t), error: "Use 'While' to show these happened at the same time." 
+                },
+                { // Belt 8: 3-item list
+                  constraint: "Combine ALL THREE into one sentence using commas and 'and'.", 
+                  prompts: [
+                      "The rusted sword is old. The sword is dull. The sword is useless.",
+                      "The secret map is torn. The map is dirty. The map is unreadable.",
+                      "The mountain path is steep. The path is muddy. The path is dangerous.",
+                      "The magical gem is glowing. The gem is warm. The gem is powerful.",
+                      "The hyper-drive is loud. The drive is fast. The drive is broken."
+                  ],
+                  val: t => isSingleSentence(t) && /\band\b/i.test(t) && (t.match(/,/g) || []).length >= 1, error: "Make it one sentence. Use commas and 'and' for your list." 
+                },
+                { // Belt 9: Limit
+                  constraint: "Maximum 12 words. Describe it in one powerful sentence.", 
+                  prompts: [
+                      "The castle was huge. It was made of black stone. It looked scary.",
+                      "The alley was incredibly dark. It was empty. It was full of shadows.",
+                      "The tornado was massive. It had dark clouds. It destroyed the town.",
+                      "The dragon was massive. It had red scales. It breathes hot fire.",
+                      "The spaceship was very sleek. It was painted silver. It flies fast."
+                  ],
+                  val: t => countWords(t) <= 12 && isSingleSentence(t), error: "Too many words! Cut the fluff. Max 12 words." 
+                }
+            ],
+            warrior: [
+                { // Belt 0
+                  constraint: "Combine into a single sentence using 'yet' or 'but'.", 
+                  prompts: [
+                      "The swords clashed loudly. The champion remained perfectly calm.",
+                      "The safe was highly secure. The thief opened it in seconds.",
+                      "The blizzard raged outside. The tiny cabin remained warm.",
+                      "The cursed amulet was beautiful. The hero knew it was dangerous.",
+                      "The alien planet was toxic. The brave explorers survived the night."
+                  ],
+                  val: t => /\b(yet|but)\b/i.test(t) && isSingleSentence(t), error: "You must use 'yet' or 'but' and ensure it is only one sentence." 
+                },
+                { // Belt 1
+                  constraint: "Start your sentence with 'While' or 'As'.", 
+                  prompts: [
+                      "The war drums echoed loudly. The nervous recruits grabbed their spears.",
+                      "The security alarm blared. The secret agent hacked the mainframe.",
+                      "The thick ice cracked beneath him. The explorer froze in fear.",
+                      "The giant beast approached. The brave elf prepared her spell.",
+                      "The black hole pulled them in. The pilot engaged the thrusters."
+                  ],
+                  val: t => /^(while|as)\b/i.test(t.trim()) && isSingleSentence(t), error: "The very first word must be 'While' or 'As'." 
+                },
+                { // Belt 2
+                  constraint: "Combine using a relative clause ('who'). Do not use 'he' or 'she'.", 
+                  prompts: [
+                      "General Titus is incredibly brave. General Titus leads the royal army.",
+                      "Detective Jones is very clever. Detective Jones wears a dark trenchcoat.",
+                      "Ranger Bear is a tough survivor. Ranger Bear lives in the wild.",
+                      "Sensei Wu is very wise. Sensei Wu has a long white beard.",
+                      "Captain Rex is a cyborg. Captain Rex commands the star fleet."
+                  ],
+                  val: t => /\bwho\b/i.test(t) && !/\b(he|she|him|her)\b/i.test(t) && isSingleSentence(t), error: "Use 'who', and drop the pronouns (he/she)." 
+                },
+                { // Belt 3
+                  constraint: "Combine all three fragments into one smooth sentence. Drop the word 'It'.", 
+                  prompts: [
+                      "The heavy gate fell. It crashed loudly. A cloud of dust rose up.",
+                      "The glass window shattered. It tinkled softly. A masked figure rolled inside.",
+                      "The tall pine tree snapped. It groaned loudly. A huge branch crushed the tent.",
+                      "The heavy spellbook closed. It snapped shut. A flash of purple light escaped.",
+                      "The shiny robot stopped. It hissed loudly. Black smoke poured out of the circuits."
+                  ],
+                  val: t => isSingleSentence(t) && !/\b(it)\b/i.test(t), error: "Must be exactly one sentence. You must completely remove the word 'It'." 
+                },
+                { // Belt 4
+                  constraint: "Front-load! Start the sentence with 'Under'.", 
+                  prompts: [
+                      "The king's crown was hidden. It was under the throne room floor.",
+                      "The stolen microchip was buried. It was hidden under the welcome mat.",
+                      "The lost hiker slept quietly. It was under the fallen tree trunk.",
+                      "The green scaly monster waited. It was under the old wooden bridge.",
+                      "The rebel's secret base lay hidden. It was under the Martian crater."
+                  ],
+                  val: t => /^under\b/i.test(t.trim()), error: "Your sentence must literally begin with the word 'Under'." 
+                },
+                { // Belt 5
+                  constraint: "Action Opener: Start your sentence with an '-ing' word.", 
+                  prompts: [
+                      "Arthur gripped his shield tightly. Arthur charged into the enemy lines.",
+                      "Liam gasped for air. Liam sprinted across the dark courtyard.",
+                      "Maya shivered in the wind. Maya huddled closer to the campfire.",
+                      "The banshee cackled loudly. The banshee cursed the terrified villagers.",
+                      "The drone scanned the surface. The drone searched for biological life."
+                  ],
+                  val: t => /^[A-Za-z]+ing\b/i.test(t.trim().replace(/['"]/g, '')), error: "The first word must end in '-ing' (e.g., Gasping, Sprinting)." 
+                },
+                { // Belt 6
+                  constraint: "Emotion Opener: Start your sentence with an '-ed' word.", 
+                  prompts: [
+                      "The royal guards were terrified. The guards dropped their weapons and ran.",
+                      "The spy was completely exhausted. The spy collapsed into the getaway car.",
+                      "The stranded sailor was dehydrated. The sailor drank the muddy water eagerly.",
+                      "The stone giant was enraged. The giant smashed the tiny village to dust.",
+                      "The starfighter pilot was blinded. The pilot crashed his ship into the asteroid."
+                  ],
+                  val: t => /^[A-Za-z]+ed\b/i.test(t.trim().replace(/['"]/g, '')), error: "The first word must end in '-ed' (e.g., Terrified, Exhausted)." 
+                },
+                { // Belt 7
+                  constraint: "Use an Appositive (rename the noun between commas). Do NOT use 'was' or 'is'.", 
+                  prompts: [
+                      "King Edward is a cruel tyrant. King Edward ordered the brutal attack.",
+                      "The Viper is a notorious assassin. The Viper vanished without a trace.",
+                      "Everest is a dangerous mountain. Everest claims the lives of many climbers.",
+                      "Excalibur is a legendary sword. Excalibur glowed with a bright blue light.",
+                      "Mars is the red planet. Mars glowed brightly in the night sky."
+                  ],
+                  val: t => !/\b(was|is)\b/i.test(t) && (t.match(/,/g) || []).length >= 2 && isSingleSentence(t), error: "No 'was' or 'is' allowed! Use commas to rename the subject." 
+                },
+                { // Belt 8
+                  constraint: "Combine all 4. Must contain at least one comma. Do NOT start with 'The' or 'It'.", 
+                  prompts: [
+                      "It was dawn. Cold snow drifted. The sniper aimed. He held his breath.",
+                      "It was midnight. Heavy rain fell. The ninja waited. He watched the main gate.",
+                      "It was dusk. The wind howled loudly. The sailor squinted. He saw the land.",
+                      "It was twilight. The fairies danced. The wizard smiled. He raised his staff.",
+                      "It was exactly noon. The sun glared. The cyborg stood. He drew his blaster."
+                  ],
+                  val: t => isSingleSentence(t) && !/^(the|it)\b/i.test(t.trim()) && (t.match(/,/g) || []).length >= 1, error: "Check rules: 1 sentence, has a comma, doesn't start with 'The' or 'It'." 
+                },
+                { // Belt 9
+                  constraint: "Grandmaster Challenge: Combine all ideas into exactly 14 words or less.", 
+                  prompts: [
+                      "The samurai's katana sword was very sharp. It sliced the cold air. It struck true.",
+                      "The master hacker's laptop was overheating. It was flashing green code. It bypassed the firewall.",
+                      "The massive hurricane's wind was incredibly fast. It was destroying homes. It ripped trees up.",
+                      "The old wizard's wooden staff was ancient. It crackled with green energy. It blasted trolls.",
+                      "The racer's aerodynamic hover-car was sleek. It spat red flames. It crossed the finish line."
+                  ],
+                  val: t => isSingleSentence(t) && countWords(t) <= 14, error: "Too wordy! You must forge this into 14 words or less." 
+                }
+            ],
+            sensei: [
+                { // Belt 0
+                  constraint: "Start with 'Given that' or 'Since'.", 
+                  prompts: [
+                      "The castle walls are crumbling. The defensive strategy must be changed immediately.",
+                      "The prime suspect finally confessed. The cold case was closed by police.",
+                      "The main bridge is collapsing. The supply convoy halted its advance today.",
+                      "The prophecy is clearly fulfilled. The chosen one must now be crowned.",
+                      "The expedition funds were depleted. The deep space mission was permanently aborted."
+                  ],
+                  val: t => /^(given that|since)\b/i.test(t.trim()), error: "Start with 'Given that' or 'Since'." 
+                },
+                { // Belt 1
+                  constraint: "Use 'Conversely' or 'However' in the middle of the sentence.", 
+                  prompts: [
+                      "Gladiators rely on brute physical strength. Assassins prefer speed and silent strikes.",
+                      "Some think the vault is totally impenetrable. The master thief broke in easily.",
+                      "The deep ocean is freezing and dark. Exotic life thrives near the thermal vents.",
+                      "The dragon's fire is highly destructive. The ash it leaves fertilizes the land.",
+                      "Many fear AI will eliminate all jobs. Economists state AI creates entirely new industries."
+                  ],
+                  val: t => /\b(conversely|however)\b/i.test(t) && isSingleSentence(t), error: "You need 'Conversely' or 'However' joining the ideas." 
+                },
+                { // Belt 2
+                  constraint: "Start with 'By using'.", 
+                  prompts: [
+                      "The commander uses clever flanking tactics. The tactics completely surround the enemy forces.",
+                      "The spy uses advanced facial disguises. The disguises perfectly hide her true identity.",
+                      "The survivor uses dry moss and flint. The moss quickly starts a warm fire.",
+                      "The witch uses rare exotic herbs. The herbs highly elevate the potion's magical power.",
+                      "The director uses harsh neon lighting. This helps to carefully build cyberpunk tension."
+                  ],
+                  val: t => /^by using\b/i.test(t.trim()), error: "Sentence must start with 'By using'." 
+                },
+                { // Belt 3
+                  constraint: "Use the word 'Despite'.", 
+                  prompts: [
+                      "The outer wall defenses were actively falling. The arrogant general simply smiled at them.",
+                      "The danger warnings were entirely clear. The foolish thief entered the laser grid.",
+                      "Heavy freezing rain was pouring down. The football match continued without a pause.",
+                      "The ancient curse was notoriously deadly. The brave paladin grabbed the cursed idol.",
+                      "The ship's life support was completely failing. The calm captain successfully docked the vessel."
+                  ],
+                  val: t => /\bdespite\b/i.test(t) && isSingleSentence(t), error: "You must include 'Despite' and form one sentence." 
+                },
+                { // Belt 4
+                  constraint: "Combine all 3. Start with an '-ing' verb.", 
+                  prompts: [
+                      "The weary hero is bleeding heavily. The cruel enemy is advancing. This heavily raises the dramatic tension.",
+                      "The smart detective is investigating the room. Important clues are completely missing. This directly causes high frustration.",
+                      "The desperate climber is working frantically. Time is running out rapidly. This builds a great sense of urgency.",
+                      "The young protagonist is isolated. The winter setting is bleak. This creates a deep mood of despair.",
+                      "The terrified astronaut is floating away. The ship's oxygen is leaking fast. This invokes a true sense of terror."
+                  ],
+                  val: t => /^[A-Za-z]+ing\b/i.test(t.trim().replace(/['"]/g, '')) && isSingleSentence(t), error: "Start with an '-ing' verb and make it one sentence." 
+                },
+                { // Belt 5
+                  constraint: "Use a 'Not only... but also' structure.", 
+                  prompts: [
+                      "The new fortress is wildly expensive. The fortress is highly inefficient. It completely fails to stop invaders.",
+                      "The villain is incredibly cruel. The villain is highly intelligent. He destroys all hope in the city.",
+                      "The sudden earthquake was utterly devastating. It was highly unexpected. It completely ruined the coastal town.",
+                      "The dark magic is terribly dangerous. It is highly addictive. It corrupts the user's pure soul.",
+                      "The computer software is terribly buggy. It is frustratingly slow. It compromises user data security."
+                  ],
+                  val: t => /\bnot only\b/i.test(t) && /\bbut also\b/i.test(t), error: "You must use the exact phrase 'not only... but also'." 
+                },
+                { // Belt 6
+                  constraint: "Start with an '-ly' adverb.", 
+                  prompts: [
+                      "The army's defeat was devastatingly swift. It absolutely crushed the soldiers' remaining morale.",
+                      "The underdog's victory was completely sudden. It deeply shocked the cheering stadium crowd.",
+                      "The storm's arrival was horribly violent. It instantly tore the roofs off the houses.",
+                      "The book's conclusion is incredibly abrupt. It leaves the loyal reader feeling unsatisfied.",
+                      "The political change was completely immediate. It caught everyone in the galactic nation off guard."
+                  ],
+                  val: t => /^[A-Za-z]+ly\b/i.test(t.trim().replace(/['"]/g, '')), error: "Start with an adverb ending in '-ly'." 
+                },
+                { // Belt 7
+                  constraint: "Use 'Paradoxically' or 'Ironically'.", 
+                  prompts: [
+                      "Heavy armor protects you from enemy blades. Heavy armor makes you too slow to run.",
+                      "Security cameras monitor our daily lives. Security cameras utterly destroy our personal privacy.",
+                      "Floods bring necessary water to the land. Floods destroy the crops we need to survive.",
+                      "Advanced magic cures deadly magical diseases. The magic also creates stronger dangerous curses.",
+                      "Modern technology connects us globally. This same technology makes us feel much lonelier."
+                  ],
+                  val: t => /\b(paradoxically|ironically)\b/i.test(t), error: "You must use 'Paradoxically' or 'Ironically'." 
+                },
+                { // Belt 8
+                  constraint: "Start with 'Having'.", 
+                  prompts: [
+                      "The battered hero finally defeated the villain. The hero then realized the terrible cost of war.",
+                      "The bold thief actually found the lost diamond. The thief tragically lost his entire loyal crew.",
+                      "The dedicated athlete finally climbed the mountain. The athlete surprisingly felt incredibly empty inside.",
+                      "The lazy apprentice barely passed the spell test. The apprentice immediately forgot everything he learned.",
+                      "The brilliant scientist successfully cured the virus. The scientist accidentally unleashed a worse mutation."
+                  ],
+                  val: t => /^having\b/i.test(t.trim()), error: "Sentence must start with 'Having'." 
+                },
+                { // Belt 9
+                  constraint: "Grandmaster: Combine all 4 into 16 words or less. No run-ons.", 
+                  prompts: [
+                      "The siege was seemingly impossible. The troops were totally inexperienced. The odds were terrible. The brave captain somehow pulled off a miracle.",
+                      "The security system was incredibly complex. The guards were highly trained. The thief's execution was flawless. He successfully stole the prize.",
+                      "The survival situation was quite bleak. The supplies were very low. The weather was terribly harsh. The rescuer found them just in time.",
+                      "The spell's ingredients were extremely rare. The required chants were highly complex. The wizard was deeply unfocused. The magical explosion destroyed the tower.",
+                      "The blockbuster movie was wildly expensive. The lead acting was terrible. The core plot was confusing. The reviewers and critics utterly destroyed it."
+                  ],
+                  val: t => isSingleSentence(t) && countWords(t) <= 16, error: "Must be exactly 1 sentence, grammatically correct, and 16 words or less." 
+                }
+            ]
+        };
+
+        // --- STATE VARIABLES ---
+        let currentTier = 'warrior';
+        let currentLevel = 0;
+        let activeData = [];
+        let forgeLog = []; 
+        let currentSetIndex = 0; 
+        let isLightMode = false; // NEW: Track Light Mode State
+        const trialNames = ["Iron Trial", "Shadow Trial", "Storm Trial", "Dragon Trial", "Void Trial"]; 
+
+        // NEW: Theme Toggle Logic
+        function toggleTheme() {
+            isLightMode = !isLightMode;
+            document.body.classList.toggle('light');
+            document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+                btn.innerHTML = isLightMode ? '🌙' : '☀️';
+            });
+            // If they are currently in a level, refresh the belt colors so they remain visible
+            if (activeData.length > 0 && !document.getElementById('main-app').classList.contains('hidden')) {
+                loadLevel();
+            }
+        }
+
+        function selectSet(index) {
+            currentSetIndex = index;
+            document.querySelectorAll('.set-btn').forEach((btn, i) => {
+                if (i === index) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // --- INITIALIZATION ---
+        function startDojo(tier) {
+            currentTier = tier;
+            currentLevel = 0;
+            forgeLog = []; 
+            
+            // Build the active session using the selected set
+            activeData = dojoDataPools[tier].map(beltPool => {
+                const selectedPromptInfo = beltPool.prompts[currentSetIndex];
+                return {
+                    raw: selectedPromptInfo,
+                    constraint: beltPool.constraint,
+                    val: beltPool.val,
+                    error: beltPool.error
+                };
+            });
+            
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('export-controls').classList.add('hidden'); 
+            
+            const tierNames = { academy: "The Academy", warrior: "The Warrior", sensei: "The Sensei" };
+            document.getElementById('tier-display').innerText = `Tier: ${tierNames[tier]}`;
+            
+            buildProgressDots();
+            loadLevel();
+        }
+
+        // NEW: Return to Setup Logic
+        function returnToSetup() {
+            if (currentLevel > 0) {
+                // Use custom modal instead of blocked confirm()
+                document.getElementById('confirm-modal').classList.remove('hidden');
+            } else {
+                confirmReturn();
+            }
+        }
+
+        function cancelReturn() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function confirmReturn() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            
+            // Reset UI
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+            
+            // Wipe the log to prevent accidental carry-over to a new trial
+            forgeLog = [];
+            currentLevel = 0;
+        }
+
+        function buildProgressDots() {
+            const container = document.getElementById('progress-dots');
+            container.innerHTML = '';
+            for(let i=0; i<10; i++) {
+                const dot = document.createElement('div');
+                dot.id = `dot-${i}`;
+                dot.className = `w-6 h-2 rounded-full transition-all duration-300 ${i === 0 ? 'bg-white shadow-[0_0_8px_#ffffff]' : 'bg-slate-700'}`;
+                container.appendChild(dot);
+            }
+        }
+
+        function loadLevel() {
+            const levelInfo = activeData[currentLevel];
+            const beltData = beltColors[currentLevel];
+
+            // Adjust white belt text color for light mode visibility
+            let displayColor = beltData.hex;
+            if (isLightMode && beltData.id === 'white') {
+                displayColor = '#0f172a';
+            }
+
+            document.getElementById('belt-name-display').innerText = beltData.name;
+            document.getElementById('belt-name-display').style.color = displayColor;
+            
+            const raws = levelInfo.raw.split('. ').filter(r => r.trim().length > 0).map(r => r + (r.endsWith('.')?'':'.'));
+            document.getElementById('raw-materials').innerHTML = raws.map(r => `<div class="mb-1">${r}</div>`).join('');
+            
+            document.getElementById('constraint-text').innerText = levelInfo.constraint;
+            
+            const textarea = document.getElementById('forge-textarea');
+            textarea.value = '';
+            textarea.focus();
+            updateWordCount();
+            clearErrors();
+
+            document.getElementById('btn-forge').classList.remove('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+
+            updateNinjaBelt(beltData.hex, currentLevel === 8, currentLevel === 9); 
+            
+            for(let i=0; i<10; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                
+                // Adjust white dot color for light mode
+                let dotColor = beltColors[i].hex;
+                if (isLightMode && beltColors[i].id === 'white') dotColor = '#0f172a';
+
+                if (i < currentLevel) {
+                    dot.style.backgroundColor = dotColor;
+                    dot.style.boxShadow = 'none';
+                    dot.style.opacity = '0.5';
+                } else if (i === currentLevel) {
+                    dot.style.backgroundColor = dotColor;
+                    dot.style.boxShadow = `0 0 10px ${dotColor}`;
+                    dot.style.opacity = '1';
+                } else {
+                    dot.style.backgroundColor = isLightMode ? '#cbd5e1' : '#334155';
+                    dot.style.boxShadow = 'none';
+                    dot.style.opacity = '1';
+                }
+            }
+
+            senseiSpeak(`Focus. Earn your ${beltData.name}.`, "#94a3b8");
+        }
+
+        function updateNinjaBelt(hexCode, isBlack, isGold) {
+            const beltPaths = ['ninja-belt', 'ninja-belt-knot', 'ninja-belt-tail1', 'ninja-belt-tail2'];
+            const glow = document.getElementById('ninja-glow');
+            
+            // Adjust white belt SVG color for light mode so it doesn't vanish on white panels
+            let displayHex = hexCode;
+            if (isLightMode && hexCode === '#ffffff') displayHex = '#e2e8f0';
+
+            beltPaths.forEach(id => {
+                document.getElementById(id).setAttribute('fill', displayHex);
+            });
+            
+            if (isBlack) {
+                beltPaths.forEach(id => document.getElementById(id).setAttribute('stroke', '#334155'));
+                glow.setAttribute('fill', '#ef4444');
+                glow.setAttribute('opacity', '0.15');
+            } else if (isGold) {
+                beltPaths.forEach(id => document.getElementById(id).setAttribute('stroke', '#b45309'));
+                glow.setAttribute('fill', '#fbbf24');
+                glow.setAttribute('opacity', '0.2');
+            } else {
+                beltPaths.forEach(id => document.getElementById(id).removeAttribute('stroke'));
+                glow.setAttribute('fill', (isLightMode && hexCode === '#ffffff') ? '#94a3b8' : displayHex);
+                glow.setAttribute('opacity', '0.1');
+            }
+        }
+
+        // --- INTERACTION & VALIDATION ---
+        document.getElementById('forge-textarea').addEventListener('input', updateWordCount);
+
+        function updateWordCount() {
+            const text = document.getElementById('forge-textarea').value;
+            const words = countWords(text);
+            document.getElementById('word-counter').innerText = `Words: ${words}`;
+        }
+
+        function clearErrors() {
+            const textarea = document.getElementById('forge-textarea');
+            textarea.classList.remove('shake-error');
+            textarea.classList.remove('success-glow');
+        }
+
+        function attemptForge() {
+            const textarea = document.getElementById('forge-textarea');
+            const text = textarea.value.trim();
+            const levelInfo = activeData[currentLevel];
+
+            if (text.length < 5) {
+                triggerError("Your blade is empty. Type your forged sentence.");
+                return;
+            }
+            if (text.toLowerCase() === levelInfo.raw.toLowerCase()) {
+                triggerError("You cannot just copy the raw materials. You must forge them!");
+                return;
+            }
+
+            const isValid = levelInfo.val(text);
+
+            if (isValid) {
+                triggerSuccess();
+            } else {
+                triggerError(levelInfo.error);
+            }
+        }
+
+        function triggerError(msg) {
+            const textarea = document.getElementById('forge-textarea');
+            textarea.classList.remove('shake-error');
+            void textarea.offsetWidth; 
+            textarea.classList.add('shake-error');
+            senseiSpeak(`❌ ${msg}`, "#ef4444");
+        }
+
+        function triggerSuccess() {
+            const textarea = document.getElementById('forge-textarea');
+            textarea.classList.add('success-glow');
+            
+            if (!forgeLog[currentLevel]) {
+                forgeLog[currentLevel] = {
+                    belt: beltColors[currentLevel].name,
+                    raw: activeData[currentLevel].raw,
+                    constraint: activeData[currentLevel].constraint,
+                    forged: textarea.value.trim()
+                };
+                document.getElementById('export-controls').classList.remove('hidden');
+            }
+            
+            const beltColor = beltColors[currentLevel].hex;
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: [beltColor, '#ffffff', '#000000']
+            });
+
+            senseiSpeak(`✅ Excellent strike. Your syntax is sharp.`, "#22c55e");
+            
+            document.getElementById('btn-forge').classList.add('hidden');
+            document.getElementById('btn-next').classList.remove('hidden');
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            if (currentLevel >= 10) {
+                showVictory();
+            } else {
+                loadLevel();
+            }
+        }
+
+        function senseiSpeak(msg, colorHex) {
+            const box = document.getElementById('sensei-feedback');
+            box.style.borderLeftColor = colorHex;
+            box.innerHTML = `<p class="text-sm font-bold italic" style="color: ${colorHex}">${msg}</p>`;
+            
+            box.classList.add('translate-y-2');
+            setTimeout(() => box.classList.remove('translate-y-2'), 200);
+        }
+
+        // --- NEW: LOG EXPORT FUNCTIONS ---
+        function generateLogText() {
+            const tierNames = { academy: "The Academy", warrior: "The Warrior", sensei: "The Sensei" };
+            let text = `WRITING DOJO: SYNTAX FORGE LOG\n`;
+            text += `Tier: ${tierNames[currentTier]}\n`;
+            text += `Trial: ${trialNames[currentSetIndex]}\n`;
+            text += `Levels Cleared: ${forgeLog.filter(Boolean).length}/10\n\n`;
+            
+            forgeLog.forEach((entry) => {
+                if(!entry) return;
+                // Plain text version for mailto: fallback (one line)
+                text += `${entry.belt} - ${entry.constraint}: ${entry.forged}\n`;
+            });
+            
+            return text;
+        }
+
+        function generateLogHTML() {
+            const tierNames = { academy: "The Academy", warrior: "The Warrior", sensei: "The Sensei" };
+            // Added explicit styling to strip Dark Mode colors when pasting into Word/Docs
+            let html = `<div style="color: #000000 !important; background-color: transparent !important; font-family: Arial, sans-serif; font-size: 11pt; line-height: 1.5;">`;
+            html += `<strong style="color: #000000 !important;">WRITING DOJO: SYNTAX FORGE LOG</strong><br>`;
+            html += `<span style="color: #000000 !important;">Tier: ${tierNames[currentTier]}</span><br>`;
+            html += `<span style="color: #000000 !important;">Trial: ${trialNames[currentSetIndex]}</span><br>`;
+            html += `<span style="color: #000000 !important;">Levels Cleared: ${forgeLog.filter(Boolean).length}/10</span><br><br>`;
+            
+            forgeLog.forEach((entry) => {
+                if(!entry) return;
+                // Rich text version for Clipboard Copy (one line with formatting)
+                html += `<span style="color: #000000 !important;">${entry.belt} - <u>${entry.constraint}</u>: <strong>${entry.forged}</strong></span><br>`;
+            });
+            
+            html += `</div>`;
+            return html;
+        }
+
+        function copyLog() {
+            const html = generateLogHTML();
+            
+            const temp = document.createElement("div"); 
+            temp.innerHTML = html;
+            
+            temp.style.all = "initial"; 
+            temp.style.position = "absolute";
+            temp.style.left = "-9999px";
+            temp.style.top = "0";
+            temp.style.color = "#000000";
+            temp.style.backgroundColor = "#ffffff";
+            
+            document.body.appendChild(temp); 
+            
+            const selection = window.getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(temp);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            
+            document.execCommand("copy"); 
+            
+            document.body.removeChild(temp);
+            selection.removeAllRanges();
+            
+            senseiSpeak("Combat log copied to clipboard. Show your Sensei.", "#3b82f6");
+        }
+
+        function emailLog(el) {
+            const text = generateLogText();
+            const tierNames = { academy: "The Academy", warrior: "The Warrior", sensei: "The Sensei" };
+            const subject = encodeURIComponent(`Writing Dojo: Syntax Forge Log - ${tierNames[currentTier]} (${trialNames[currentSetIndex]})`);
+            const body = encodeURIComponent(text);
+            el.href = `mailto:?subject=${subject}&body=${body}`;
+            senseiSpeak("Email dispatch ready.", "#3b82f6");
+        }
+
+        function showVictory() {
+            document.getElementById('main-app').classList.add('blur-sm');
+            const vs = document.getElementById('victory-screen');
+            vs.classList.remove('hidden');
+            
+            const duration = 3000;
+            const end = Date.now() + duration;
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#fbbf24', '#ef4444'] });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#fbbf24', '#ef4444'] });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+
+        document.getElementById('forge-textarea').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!document.getElementById('btn-forge').classList.contains('hidden')) {
+                    attemptForge();
+                } else {
+                    nextLevel();
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
